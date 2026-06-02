@@ -20,18 +20,22 @@ This project implements a Chainlink Runtime Environment (CRE) workflow that:
 
 ```
 .
-├── .env.example
-├── README.md
+├── .env.example          # Example environment variables
+├── .gitignore            # Files to exclude from git
+├── README.md             # This file
 ├── contracts/
-│   ├── abi/
+│   ├── abi/              # ABI definitions
 │   │   ├── PriceFeedAggregator.ts
 │   │   ├── PriceSnapshot.ts
 │   │   └── index.ts
 │   └── evm/
-│       ├── src/
+│       ├── script/       # Foundry deploy script
+│       │   └── DeployPriceSnapshot.s.sol
+│       ├── src/          # Smart contract source
 │       │   └── PriceSnapshot.sol
-│       └── ts/generated/
+│       └── ts/generated/ # Generated TypeScript contract wrappers
 │           ├── PriceFeedAggregator.ts
+│           ├── PriceFeedAggregator_mock.ts
 │           ├── PriceSnapshot.ts
 │           └── index.ts
 ├── my-workflow/
@@ -39,111 +43,126 @@ This project implements a Chainlink Runtime Environment (CRE) workflow that:
 │   ├── config.staging.json
 │   ├── main.ts
 │   ├── package.json
-│   ├── workflow.test.ts
-│   ├── workflow.ts
-│   └── workflow.yaml
-├── project.yaml
-└── secrets.yaml.template
+│   ├── tsconfig.json
+│   ├── workflow.ts       # Main workflow logic
+│   └── workflow.yaml     # CRE workflow config
+├── project.yaml          # CRE global config
+└── secrets.yaml.template # Example secrets file
 ```
 
-## Prerequisites
+---
 
-1. Node.js 20+ and Bun 1.0+
-2. CRE CLI installed
-3. An Ethereum wallet with Sepolia ETH for gas fees
-4. A deployed `PriceSnapshot` contract on Sepolia
+## 🚀 Quick Start Guide
 
-## Step 1: Deploy the PriceSnapshot Contract
+Follow these steps to run the project locally!
 
-First, deploy the `PriceSnapshot` smart contract to Ethereum Sepolia.
+### 1. Prerequisites
 
-### Contract Details (`contracts/evm/src/PriceSnapshot.sol`):
-- **Constructor**: Takes the forwarder contract address (Sepolia simulation forwarder: `0xF8344CFd5c43616a4366C34E3EEE75af79a74482` - see [Forwarder Directory](https://docs.chain.link/cre/guides/workflow/using-evm-client/forwarder-directory))
-- **snapshot Function**: Accepts `token` (string), `price` (uint256), `blockNumber` (uint256), `timestamp` (uint256)
-- **Forwarder Check**: Only the specified forwarder can call the `snapshot` function
+Make sure you have these installed:
+- [Node.js 20+](https://nodejs.org/)
+- [Bun 1.0+](https://bun.sh/docs/installation)
+- [CRE CLI](https://docs.chain.link/cre/getting-started/cli-installation)
+- [Foundry](https://getfoundry.sh/) (for contract deployment, optional if using Remix)
+- A wallet with Sepolia ETH (get some from a [Sepolia faucet](https://faucets.chain.link/sepolia))
 
-### Deploy with Foundry (Recommended):
-First, install Foundry if you haven't already: https://getfoundry.sh/
+### 2. Set Up Environment Variables
 
-Then run:
-```bash
-# Initialize Foundry in the contracts/evm directory
-cd contracts/evm && forge init --force && cd ../../
-
-# Set up your .env file (copy from .env.example and add your private key)
-cp .env.example .env
-# Edit .env and add CRE_ETH_PRIVATE_KEY=0xYourPrivateKey
-
-# Deploy the contract
-source .env && forge script DeployPriceSnapshot --rpc-url https://sepolia.drpc.org --private-key $CRE_ETH_PRIVATE_KEY --root contracts/evm --broadcast
-```
-
-### Deploy with Remix IDE:
-1. Go to https://remix.ethereum.org
-2. Upload `contracts/evm/src/PriceSnapshot.sol`
-3. Compile with Solidity 0.8.x
-4. Deploy with constructor parameter: `0xF8344CFd5c43616a4366C34E3EEE75af79a74482`
-5. Copy the deployed contract address
-
-## Step 2: Configure Environment Variables
-
-If you haven't already, copy `.env.example` to `.env` and fill in your private key:
+Copy the example environment file and add your private key:
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` and set your Sepolia private key:
+Now open `.env` and replace `0xYourPrivateKeyHere` with your Sepolia wallet private key (starts with `0x`):
+
 ```env
 CRE_ETH_PRIVATE_KEY=0xYourSepoliaPrivateKeyHere
 CRE_TARGET=staging-settings
 ```
 
-## Step 3: Update Workflow Configuration
+### 3. Deploy the PriceSnapshot Smart Contract
 
-Edit `my-workflow/config.staging.json` (and `config.production.json` if needed) and set the deployed contract address:
+You have two options to deploy the contract:
+
+#### Option A: Deploy with Foundry (Recommended)
+
+1. Initialize Foundry in the contracts directory:
+   ```bash
+   cd contracts/evm && forge init --force && cd ../../
+   ```
+
+2. Deploy the contract using our script:
+   ```bash
+   source .env && forge script DeployPriceSnapshot --rpc-url https://sepolia.drpc.org --private-key $CRE_ETH_PRIVATE_KEY --root contracts/evm --broadcast
+   ```
+
+3. After deployment, copy the contract address that's printed in the terminal!
+
+#### Option B: Deploy with Remix IDE (No installation needed)
+
+1. Go to [Remix IDE](https://remix.ethereum.org)
+2. Click the "+" button in the Files tab and name it `PriceSnapshot.sol`
+3. Copy the code from `contracts/evm/src/PriceSnapshot.sol` and paste it into Remix
+4. Go to the "Solidity Compiler" tab (🔍 "S" icon), select Solidity 0.8.x, click "Compile PriceSnapshot.sol"
+5. Go to the "Deploy & Run Transactions" tab (🚀 icon)
+6. Under "Environment", select "Injected Provider - MetaMask" (connect your wallet, make sure you're on Sepolia)
+7. Next to the "Deploy" button, paste the Sepolia simulation forwarder address: `0xF8344CFd5c43616a4366C34E3EEE75af79a74482`
+8. Click the big "Deploy" button, confirm the transaction in MetaMask!
+9. After the transaction succeeds, copy the contract address from the "Deployed Contracts" section!
+
+### 4. Update Workflow Configuration
+
+Open `my-workflow/config.staging.json` and replace `YOUR_DEPLOYED_CONTRACT_ADDRESS` with the contract address you just copied:
 
 ```json
 {
   "chainName": "ethereum-testnet-sepolia",
-  "snapshotContractAddress": "0xc9C07CFeF144063f99D301b98E9Af4B9bF6c117f"
+  "snapshotContractAddress": "0xYourContractAddressHere"
 }
 ```
 
-## Step 4: Install Dependencies
+### 5. Install Workflow Dependencies
 
 ```bash
 cd my-workflow && bun install
 ```
 
-## Step 5: Simulate and Test the Workflow
+### 6. Run the Workflow!
 
-To simulate the workflow (including broadcasting the transaction to Sepolia):
+Simulate and run the workflow with this command (includes broadcasting the transaction to Sepolia):
 
 ```bash
 cre workflow simulate my-workflow --broadcast --http-payload '{"token": "ETH"}'
 ```
 
-You can replace `"ETH"` with `"BTC"` or `"LINK"` (the supported tokens).
+You can also use `"BTC"` or `"LINK"` as the token!
 
-## Supported Tokens
+---
+
+## 📚 Supported Tokens & Price Feeds
 
 | Token | Chainlink Data Feed Address (Sepolia) |
 |-------|---------------------------------------|
-| ETH | `0x694AA1769357215DE4FAC081bf1f309aDC325306` |
-| BTC | `0x1b44F3514812d835EB1BDB0b8f7c51Bb3d99a29` |
-| LINK | `0xc59E3633BAAC79493d908e636267162B2e48B05` |
+| ETH   | `0x694AA1769357215DE4FAC081bf1f309aDC325306` |
+| BTC   | `0x1b44F3514812d835EB1BDB0b8f7c51Bb3d99a29` |
+| LINK  | `0xc59E3633BAAC79493d908e636267162B2e48B05` |
 
-## Key Components
+---
+
+## 🧩 Key Components
 
 ### Smart Contract (`contracts/evm/src/PriceSnapshot.sol`)
-- Implements `ISnapshot` interface
-- Defines `Record` struct with token, price, blockNumber, and timestamp
-- Has `snapshot` function for on-chain writes
-- Includes forwarder check modifier
+- Implements `ISnapshot` interface with required `Record` struct
+- Has `snapshot` function that only the forwarder can call
+- Uses Sepolia simulation forwarder address `0xF8344CFd5c43616a4366C34E3EEE75af79a74482`
 
 ### Workflow (`my-workflow/workflow.ts`)
-- Uses `HTTPCapability` as trigger
-- Maps token symbols to Sepolia Chainlink Data Feed addresses
-- Reads price data using `latestRoundData()` to get price, block number (answeredInRound), and timestamp (updatedAt)
-- Writes data to the `PriceSnapshot` contract via EVM Write
+- Uses `HTTPCapability` as the trigger
+- Reads price data with `latestRoundData()` to get price, block number (when the feed was updated), and timestamp
+- Writes to `PriceSnapshot` via EVM Write
+
+---
+
+## 📜 License
+
+MIT
