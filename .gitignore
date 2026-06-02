@@ -1,0 +1,25 @@
+# Environment variables
+.env
+secrets.yaml
+
+# Build artifacts
+node_modules
+dist
+build
+cache
+broadcast
+out
+contracts/evm/cache
+contracts/evm/broadcast
+contracts/evm/out
+contracts/evm/lib
+
+# IDE files
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# CRE artifacts
+my-workflow/build
